@@ -55,3 +55,30 @@ function wisdm_register_course_access_text_filter( $is_hidden, $post_id ) {
 
     return $is_hidden;
 }
+
+/**
+ * Replace the original LearnDash message once.
+ */
+function wisdm_replace_course_access_text_once(
+    $translation,
+    $text,
+    $domain
+) {
+
+    if ( 'Open to access this content' !== $text ) {
+        return $translation;
+    }
+
+    // Remove this filter after processing the target message.
+    remove_filter(
+        'gettext_learndash',
+        __FUNCTION__,
+        10
+    );
+
+    $message = $GLOBALS['wisdm_course_access_message'] ?? $translation;
+
+    unset( $GLOBALS['wisdm_course_access_message'] );
+
+    return $message;
+}
