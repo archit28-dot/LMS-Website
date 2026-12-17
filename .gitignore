@@ -1,0 +1,23 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# SSH private keys
+id_rsa
+id_ed25519
+
+# Local credentials and secret configuration
+secrets.php
+credentials.json
+local-config.php
+
+# Logs and temporary files
+*.log
+*.tmp
