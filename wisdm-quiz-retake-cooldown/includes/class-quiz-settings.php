@@ -35,7 +35,6 @@ class WISDM_Quiz_Settings {
 		add_filter( 'rest_request_before_callbacks', array( $this, 'guard_rest_quiz_request' ), 10, 3 );
 		add_action( 'rest_api_init', array( $this, 'register_cooldown_rest_field' ), 20 );
 		add_action( 'admin_init', array( $this, 'validate_classic_quiz_save' ) );
-		add_action( 'admin_print_footer_scripts', array( $this, 'print_editor_validation_notice' ) );
 		add_action( 'save_post_sfwd-quiz', array( $this, 'save_classic_cooldown' ), 60, 3 );
 		add_action( 'admin_notices', array( $this, 'show_classic_save_error' ) );
 	}
@@ -426,61 +425,6 @@ class WISDM_Quiz_Settings {
 		if ( $hours > 0 && ( ! $passing_submitted || ! $this->is_valid_passing_percentage( wp_unslash( $passing_value ) ) ) ) {
 			$this->redirect_with_classic_error( $post_id, esc_html__( 'Passing percentage must be greater than zero when retake cooldown is enabled.', 'wisdm-quiz-retake-cooldown' ) );
 		}
-	}
-
-	/**
-	 * Show a useful editor notice when the metabox save request is rejected.
-	 *
-	 * The LearnDash block editor uses wp.apiFetch for its post.php metabox
-	 * request. Its 400 response can be an empty JSON object, so the normal
-	 * editor error notice has no message to display. The server has already
-	 * rejected the save; this middleware supplies the matching explanation.
-	 *
-	 * @return void
-	 */
-	public function print_editor_validation_notice() {
-		$screen = get_current_screen();
-		if ( ! $screen || 'sfwd-quiz' !== $screen->post_type ) {
-			return;
-		}
-
-		$message = wp_json_encode( esc_html__( 'Passing percentage must be greater than zero when retake cooldown is enabled.', 'wisdm-quiz-retake-cooldown' ) );
-		$script = <<<'JS'
-(function(w,message){
-	if(!w.fetch||w.__wisdmQuizCooldownFetchWrapped){return;}
-	w.__wisdmQuizCooldownFetchWrapped=true;
-	var originalFetch=w.fetch.bind(w);
-	var hideQuizUpdated=function(){
-		var docs=[document];
-		document.querySelectorAll('iframe').forEach(function(frame){try{if(frame.contentDocument){docs.push(frame.contentDocument);}}catch(e){}});
-		docs.forEach(function(doc){doc.querySelectorAll('.components-snackbar,.components-notice-list__notice,[role="status"],[aria-live="polite"]').forEach(function(item){if(/^Quiz Updated\b/.test((item.textContent||'').trim())){item.remove();}});});
-	};
-	var removeQuizUpdatedNotice=function(){
-		if(!w.wp||!w.wp.data){return;}
-		var notices=w.wp.data.select('core/notices');
-		if(!notices||!notices.getNotices){return;}
-		notices.getNotices().forEach(function(notice){if('success'===notice.status&&/^Quiz Updated\b/.test((notice.content||'').trim())){w.wp.data.dispatch('core/notices').removeNotice(notice.id);}});
-	};
-	w.fetch=function(input,init){
-		var requestUrl=typeof input==='string'?input:(input&&input.url)||'';
-		var requestMethod=(init&&init.method)||(input&&input.method)||'GET';
-		return originalFetch(input,init).then(function(response){
-			if('POST'===requestMethod.toUpperCase()&&400===response.status&&requestUrl.indexOf('/wp-admin/post.php')!==-1&&requestUrl.indexOf('meta-box-loader=1')!==-1){
-				try{if(w.wp&&w.wp.data){w.wp.data.dispatch('core/notices').createErrorNotice(message,{id:'wisdm_quiz_cooldown_validation_error',isDismissible:true});}}catch(e){}
-				if(!document.getElementById('wisdm-quiz-cooldown-error')){var notice=document.createElement('div');notice.id='wisdm-quiz-cooldown-error';notice.className='notice notice-error is-dismissible';var text=document.createElement('p');text.textContent=message;notice.appendChild(text);var target=document.querySelector('#wpbody-content')||document.body;target.insertBefore(notice,target.firstChild);}
-				hideQuizUpdated();
-				removeQuizUpdatedNotice();
-				if(w.wp&&w.wp.data){var unsubscribe=w.wp.data.subscribe(removeQuizUpdatedNotice);setTimeout(unsubscribe,15000);}
-				var observer=new MutationObserver(hideQuizUpdated);observer.observe(document.body,{childList:true,subtree:true});
-				var interval=setInterval(hideQuizUpdated,100);setTimeout(function(){observer.disconnect();clearInterval(interval);},15000);
-			}
-			return response;
-		});
-	};
-})(window,__WISDM_MESSAGE__);
-JS;
-		$script = str_replace( '__WISDM_MESSAGE__', $message, $script );
-		wp_print_inline_script_tag( $script );
 	}
 
 	/**

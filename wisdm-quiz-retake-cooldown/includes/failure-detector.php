@@ -92,7 +92,7 @@ function wisdm_qrc_detect_failed_attempt( $quizdata, $user ) {
     // If the student passed, remove any existing cooldown.
     if ( $passed ) {
 
-        $GLOBALS['wisdm_qrc_cooldown_manager']->clear_cooldown( $user_id, $quiz_id );
+        WISDM_Quiz_Retake_Cooldown::get_cooldown_manager()->clear_cooldown( $user_id, $quiz_id );
 
         return;
     }
@@ -151,5 +151,5 @@ function wisdm_qrc_detect_failed_attempt( $quizdata, $user ) {
     // STEP 6: Save the cooldown using Component 3.
     // --------------------------------------------------
 
-    $GLOBALS['wisdm_qrc_cooldown_manager']->save_cooldown($user_id,$quiz_id,$failed_at);
+    WISDM_Quiz_Retake_Cooldown::get_cooldown_manager()->save_cooldown( $user_id, $quiz_id, $failed_at );
 }

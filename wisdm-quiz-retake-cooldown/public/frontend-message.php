@@ -7,36 +7,6 @@
  */
 
 
-// /**
-//  * Check cooldown before displaying the quiz.
-//  *
-//  * @param int $attempts_left    Number of attempts left.
-//  * @param int $attempts_count   Total number of allowed quiz attempts.
-//  * @param int $user_id          WordPress user ID.
-//  * @param int $quiz_id          LearnDash quiz post ID.
-//  *
-//  * @return int
-//  */
-// function wisdm_qrc_filter_quiz_attempts($attempts_left, $attempts_count, $user_id, $quiz_id) {
-
-//     // Check whether the student's cooldown is active.
-//     if ($GLOBALS['wisdm_qrc_cooldown_manager']->is_cooldown_active($user_id, $quiz_id)) {
-
-//         // Tell LearnDash that no attempts are available.
-//         return 0;
-//     }
-
-//     // Preserve LearnDash's original result.
-//     return $attempts_left;
-// }
-
-// add_filter(
-//     'learndash_quiz_attempts',
-//     'wisdm_qrc_filter_quiz_attempts',
-//     10,
-//     4
-// );
-
 /**
  * Display a custom cooldown message instead of quiz content.
  *
@@ -61,12 +31,13 @@ function wisdm_qrc_display_cooldown_message( $content, $post ) {
     $quiz_id = absint( $post->ID );
 
     // Check whether cooldown is active.
-    if (!$GLOBALS['wisdm_qrc_cooldown_manager']->is_cooldown_active($user_id, $quiz_id)) {
+    $cooldown_manager = WISDM_Quiz_Retake_Cooldown::get_cooldown_manager();
+    if ( ! $cooldown_manager->is_cooldown_active( $user_id, $quiz_id ) ) {
         return $content;
     }
 
     // Get remaining cooldown time in seconds.
-    $remaining_seconds = $GLOBALS['wisdm_qrc_cooldown_manager']->get_remaining_time($user_id, $quiz_id);
+    $remaining_seconds = $cooldown_manager->get_remaining_time( $user_id, $quiz_id );
 
     if ( $remaining_seconds <= 0 ) {
         return $content;
